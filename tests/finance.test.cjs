@@ -19,3 +19,11 @@ assert.equal(f.allocation(1000,[{amount:300}]).free,700);
 assert.equal(f.scenario(t,600,549),425);
 assert.equal(f.budget(d).left,476);
 console.log('13 financial regression assertions passed');
+
+// Exercise the actual application commitment logic with legacy overlapping data.
+const script=html.split('<script>')[1].split('</script>')[0];
+const saved={months:{'2026-12':{income:[{amount:1895}],outgoings:[{amount:1419}],cars:[]}},lastMonth:'2026-12',pots:[{id:'p1',name:'Emergency',balance:1000}],coverage:{'Car:5':{status:'Covered by savings',potId:'p1',reserve:300}},vehicleReview:{fund:'Emergency',serviceCost:300,motCost:55,repairCost:400}};
+const dom={};
+const run=new Function('document','localStorage','assert',script+`;const p=state.pots[0];assert.equal(financeCore.allocation(p.balance,commitments(p)).free,245);assert.ok(commitmentIssues().some(x=>x.includes('duplicate')));state.coverage['Car:5'].reserve=0;assert.ok(!commitmentIssues().some(x=>x.includes('duplicate')));state.coverage['Health:0']={status:'Covered by savings',potId:p.id,reserve:445};assert.equal(financeCore.allocation(p.balance,commitments(p)).shortfall,200);state.vehicleReview.fundId='';assert.equal(vehiclePot(),undefined);assert.equal(totals().left,476);`);
+run({getElementById:id=>dom[id]??(dom[id]={}),querySelectorAll:()=>[]},{getItem:()=>JSON.stringify(saved),setItem:()=>{}},assert);
+console.log('Commitment regression assertions passed');
